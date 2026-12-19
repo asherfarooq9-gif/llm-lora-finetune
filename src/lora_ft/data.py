@@ -152,8 +152,10 @@ def prepare(cfg: DataConfig, seed: int) -> tuple[list[Example], list[Example], P
     rows = read_jsonl(cfg.path, cfg.max_file_mb)
     report = PrepReport(read=len(rows))
     examples = validate_rows(rows)
-    examples, report.dropped_duplicate_prompt = dedup(examples)
+    # Length filter FIRST: otherwise a valid second copy of a prompt could be dropped as a
+    # duplicate of an invalid first copy, losing the prompt entirely.
     examples, report.dropped_too_short, report.dropped_too_long = filter_length(examples, cfg)
+    examples, report.dropped_duplicate_prompt = dedup(examples)
     train, val = split(examples, cfg.val_fraction, seed)
     check_leakage(train, val)
     report.train, report.val = len(train), len(val)

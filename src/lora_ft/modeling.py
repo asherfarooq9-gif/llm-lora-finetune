@@ -75,6 +75,8 @@ def load_adapter(base_model: Any, adapter_dir: str) -> PeftModel:
     return PeftModel.from_pretrained(base_model, adapter_dir, is_trainable=False)
 
 
-def load_for_inference(cfg: Config, adapter_dir: str) -> tuple[Any, Any]:
-    tok = load_tokenizer(cfg.model)
-    return load_adapter(load_base_model(cfg.model), adapter_dir), tok
+def load_for_inference(cfg: Config, adapter_dir: str, quantized: bool = True) -> tuple[Any, Any]:
+    """Load base + adapter. ``quantized=False`` ignores ``load_in_4bit`` (needed for merging:
+    folding LoRA deltas into 4-bit weights is lossy, so the merge base is loaded unquantised)."""
+    model_cfg = cfg.model if quantized else cfg.model.model_copy(update={"load_in_4bit": False})
+    return load_adapter(load_base_model(model_cfg), adapter_dir), load_tokenizer(cfg.model)

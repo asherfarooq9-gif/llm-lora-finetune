@@ -38,7 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--out", required=True, help="NEW or empty output directory")
         if name == "infer":
             p.add_argument("--prompt", required=True)
-    sub.add_parser("smoke", help="offline end-to-end run on a tiny random-init model (CPU)")
+    smoke = sub.add_parser("smoke", help="offline end-to-end run on a tiny random-init model (CPU)")
+    smoke.add_argument("--data-dir", default="data", help="dir with sample + eval prompt files")
     return parser
 
 
@@ -50,7 +51,8 @@ def _run(args: argparse.Namespace) -> int:
     if args.command == "smoke":
         from .smoke import run_smoke
 
-        print(json.dumps(run_smoke(Path(tempfile.mkdtemp(prefix="lora_ft_smoke_"))), indent=2))
+        with tempfile.TemporaryDirectory(prefix="lora_ft_smoke_") as tmp:
+            print(json.dumps(run_smoke(Path(tmp), args.data_dir), indent=2))
         return 0
     cfg = load_config(args.config, args.overrides)
     if args.command == "prepare":
@@ -75,7 +77,7 @@ def _run(args: argparse.Namespace) -> int:
         from .modeling import load_for_inference
 
         check_output_dir(args.out)  # fail before the slow model load
-        model, tok = load_for_inference(cfg, _adapter_dir(cfg, args.adapter))
+        model, tok = load_for_inference(cfg, _adapter_dir(cfg, args.adapter), quantized=False)
         print(f"merged model saved to {merge_and_save(model, tok, args.out)}")
     elif args.command == "infer":
         from .infer import generate_text

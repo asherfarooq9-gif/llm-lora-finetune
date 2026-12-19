@@ -34,10 +34,34 @@ def load_eval_prompts(path: str | Path) -> list[dict[str, Any]]:
         rules = row.get("rules", {})
         if not isinstance(rules, dict) or set(rules) - RULE_KEYS:
             raise DataError(f"eval prompt {i}: rules must use only {sorted(RULE_KEYS)}")
+        _validate_rule_types(i, rules)
         out.append({"prompt": row["prompt"], "rules": rules})
     if not out:
         raise DataError("eval prompt file is empty")
     return out
+
+
+def _validate_rule_types(i: int, rules: dict[str, Any]) -> None:
+    """Typos like a string for forbidden_substrings must fail before any slow work starts."""
+    for key in ("single_line", "ends_with_punctuation"):
+        if key in rules and not isinstance(rules[key], bool):
+            raise DataError(f"eval prompt {i}: {key} must be true/false")
+    words = rules.get("forbidden_substrings", [])
+    if not isinstance(words, list) or not all(isinstance(w, str) and w.strip() for w in words):
+        raise DataError(
+            f"eval prompt {i}: forbidden_substrings must be a list of non-empty strings"
+        )
+    mw = rules.get("max_words")
+    if mw is not None and (isinstance(mw, bool) or not isinstance(mw, int) or mw < 1):
+        raise DataError(f"eval prompt {i}: max_words must be an integer >= 1")
+
+
+def _words(text: str) -> str:
+    """Lower-cased text as space-separated alphanumeric words (linear scan, no regex)."""
+    out: list[str] = []
+    for ch in text.casefold():
+        out.append(ch if ch.isalnum() else " ")
+    return " " + " ".join("".join(out).split()) + " "
 
 
 def check_format(text: str, rules: dict[str, Any]) -> list[str]:
@@ -49,9 +73,10 @@ def check_format(text: str, rules: dict[str, Any]) -> list[str]:
         failures.append("single_line")
     if rules.get("ends_with_punctuation") and text.strip()[-1] not in _PUNCT:
         failures.append("ends_with_punctuation")
-    lowered = text.casefold()
+    # Whole-word match: forbidding the slang word "u" must not flag "you".
+    padded = _words(text)
     for bad in rules.get("forbidden_substrings", []):
-        if str(bad).casefold() in lowered:
+        if _words(str(bad)) in padded:
             failures.append(f"forbidden:{bad}")
     max_words = rules.get("max_words")
     if max_words is not None and len(text.split()) > int(max_words):

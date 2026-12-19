@@ -25,12 +25,16 @@ from lora_ft.merge import check_output_dir, merge_and_save  # noqa: E402
 from lora_ft.modeling import build_lora_config, trainable_parameters  # noqa: E402
 from lora_ft.tiny import build_tiny_model, build_tiny_tokenizer  # noqa: E402
 
+PLACEHOLDERS = ["model.name_or_path=tiny", "model.revision=local0"]
+
 
 @pytest.fixture(scope="module")
 def world():
     ex = load_examples("data/sample_formalize.jsonl")
     tok = build_tiny_tokenizer([e.instruction + " " + e.response for e in ex])
-    cfg = load_config("configs/example.yaml", ["data.max_seq_length=128", "eval.max_new_tokens=8"])
+    cfg = load_config(
+        "configs/example.yaml", [*PLACEHOLDERS, "data.max_seq_length=128", "eval.max_new_tokens=8"]
+    )
     peft_model = get_peft_model(
         build_tiny_model(tok), build_lora_config(cfg.lora.model_copy(update={"r": 4}))
     )
@@ -49,6 +53,31 @@ def test_check_format_rules():
     assert check_format("   ", rules) == ["empty_output"]
     got = check_format("a lol\nb c d", rules)
     assert set(got) == {"single_line", "ends_with_punctuation", "forbidden:LOL", "max_words"}
+
+
+def test_forbidden_words_match_whole_words_only():
+    rules = {"forbidden_substrings": ["u", "tonite", "gonna go"]}
+    assert check_format("Would you like to join us tonight?", rules) == []
+    assert check_format("Are u coming?", rules) == ["forbidden:u"]
+    assert check_format("Is it TONITE!", rules) == ["forbidden:tonite"]
+    assert check_format("We are gonna  go.", rules) == ["forbidden:gonna go"]
+
+
+@pytest.mark.parametrize(
+    "rules",
+    [
+        {"forbidden_substrings": "lol"},
+        {"forbidden_substrings": [""]},
+        {"max_words": "thirty"},
+        {"max_words": 0},
+        {"single_line": "yes"},
+    ],
+)
+def test_rule_types_validated_up_front(tmp_path, rules):
+    p = tmp_path / "r.jsonl"
+    p.write_text(json.dumps({"prompt": "x", "rules": rules}) + "\n", encoding="utf-8")
+    with pytest.raises(DataError):
+        load_eval_prompts(p)
 
 
 def test_load_eval_prompts_validation(tmp_path):
@@ -104,7 +133,7 @@ def test_generate_text_validates_input(world):
 def test_merge_matches_adapter_logits_and_refuses_nonempty_dir(tmp_path):
     ex = [Example("rewrite the sentence", "hello there")]
     tok = build_tiny_tokenizer([ex[0].instruction + " " + ex[0].response])
-    cfg = load_config("configs/example.yaml")
+    cfg = load_config("configs/example.yaml", PLACEHOLDERS)
     model = get_peft_model(build_tiny_model(tok), build_lora_config(cfg.lora))
     for p in model.parameters():  # make the adapter non-trivial
         if p.requires_grad:

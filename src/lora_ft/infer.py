@@ -30,12 +30,17 @@ def generate_text(
     was_training = model.training
     model.eval()
     try:
+        # Do NOT pass eos_token_id: the model's generation_config may list the chat model's real
+        # end-of-turn token(s) (e.g. <end_of_turn>), which differ from tokenizer.eos_token.
+        kwargs: dict[str, Any] = {}
+        if getattr(model.generation_config, "eos_token_id", None) is None:
+            kwargs["eos_token_id"] = tokenizer.eos_token_id
         out = model.generate(
             **enc,
             max_new_tokens=max_new_tokens,
             do_sample=False,
             pad_token_id=tokenizer.pad_token_id,
-            eos_token_id=tokenizer.eos_token_id,
+            **kwargs,
         )
     finally:
         model.train(was_training)

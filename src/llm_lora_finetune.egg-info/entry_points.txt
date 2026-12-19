@@ -1,2 +1,0 @@
-[console_scripts]
-lora-ft = lora_ft.cli:main

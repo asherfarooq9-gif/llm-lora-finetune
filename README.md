@@ -8,8 +8,8 @@ A small, reproducible **LoRA / QLoRA fine-tuning pipeline** for a small open cau
 
 | | |
 |---|---|
-| **Run here (CPU sandbox, Python 3.12)** | Full test suite (46 tests, 97% line coverage of `src/lora_ft`), `ruff`, `mypy --strict`, `bandit`, `pip-audit`. An end-to-end pipeline on a **tiny randomly-initialised Llama-architecture model** (142,144 parameters, locally trained tokenizer): data prep -> LoRA training (3-4 steps) -> checkpoint -> resume -> adapter save/reload -> perplexity + before/after generation -> merge -> inference, all via the real CLI code paths. |
-| **Torch-free tests only** | Python 3.11 and 3.13 (data + config tests, 26 pass). The full torch/TRL stack was installed and tested on 3.12 only; the CI matrix covers 3.11-3.13 but **has not run yet** (nothing is pushed). |
+| **Run here (CPU sandbox, Python 3.12)** | Full test suite (54 tests, 97% line coverage of `src/lora_ft`), `ruff`, `mypy --strict`, `bandit`, `pip-audit`. An end-to-end pipeline on a **tiny randomly-initialised Llama-architecture model** (142,144 parameters, locally trained tokenizer): data prep -> LoRA training (3-4 steps) -> checkpoint -> resume -> adapter save/reload -> perplexity + before/after generation -> merge -> inference, all via the real CLI code paths. |
+| **Torch-free tests only** | Python 3.11 and 3.13 (data + config tests, 28 pass, the 4 torch-dependent test files skipped). The full torch/TRL stack was installed and tested on 3.12 only; the CI matrix covers 3.11-3.13 but **has not run yet** (nothing is pushed). |
 | **NOT run here** | Any real pretrained model (huggingface.co is unreachable from the build sandbox), any GPU, bf16/fp16, **QLoRA / 4-bit (`bitsandbytes`) - written, untested**, the Colab notebook, Docker (no Dockerfile: this is a Colab/laptop project). |
 | **You must run** | `notebooks/train_colab.ipynb` following `docs/COLAB_RUN.md`, then record the loss curve, before/after outputs and perplexities **yourself**. There are no results in this repo because none were produced. |
 
@@ -48,7 +48,7 @@ uv pip install -e ".[dev]"            # or: uv pip install -r requirements.lock.
 
 pytest                                 # CPU, offline, ~10 s
 lora-ft smoke                          # whole pipeline on a tiny random model (offline)
-lora-ft prepare --config configs/example.yaml    # data step only; needs no model
+lora-ft prepare --config configs/example.yaml --set model.name_or_path=x --set model.revision=abc123  # data step only
 ```
 
 Real training needs a model **you choose** (see below):
@@ -94,7 +94,7 @@ One JSON object per line with exactly `instruction` and `response` (non-empty st
 ## Test / lint commands
 
 ```bash
-pytest --cov                 # 46 passed, 97% coverage (measured here)
+pytest --cov                 # 54 passed, 97% coverage (measured here)
 ruff check . && ruff format --check .
 mypy                         # strict, src only
 bandit -q -r src
@@ -108,6 +108,7 @@ pip-audit                    # "No known vulnerabilities found" when run here
 * Perplexity on 7-8 validation rows is extremely noisy; the format checker is a crude proxy.
 * Pins (`torch 2.16`, `transformers 5.27`, `trl 1.20`, `peft 0.22`) are very recent; the Colab runtime's preinstalled `torch` may need upgrading (see `docs/COLAB_RUN.md`). `requirements.lock.txt` is a Linux/x86-64/CPython-3.12 freeze that includes CUDA wheels.
 * Single GPU/CPU only (no multi-GPU or DeepSpeed); no sequence packing; the loss-masking logic assumes the template renders the prompt as a strict prefix of the full conversation (it fails closed otherwise).
+* Review: the `code-review` skill (high effort) found 9 issues, all fixed (see git log); a manual security read found no secrets, no `eval`/`exec`/`subprocess`, YAML via `safe_load` only, `trust_remote_code` off by default. Resuming loads optimiser state with `torch.load` (pickle-based): only resume from checkpoints you created.
 * Training/eval data is not scanned for PII or licence issues: that is on you.
 
 ## What I would do next

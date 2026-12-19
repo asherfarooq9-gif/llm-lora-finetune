@@ -69,8 +69,15 @@ def test_missing_bad_yaml_and_non_mapping(tmp_path):
         load_config(write(tmp_path, "- 1\n- 2\n"))
 
 
-def test_example_config_has_placeholder_revision_rejected_only_if_floating():
-    # The shipped example uses an obviously-fake placeholder; it is valid syntactically
-    # (so users get to the real error: model not found) and never a floating ref.
-    cfg = load_config("configs/example.yaml")
-    assert "REPLACE" in cfg.model.name_or_path
+def test_shipped_example_placeholders_fail_loudly_until_replaced():
+    with pytest.raises(ConfigError, match="placeholder"):
+        load_config("configs/example.yaml")
+    cfg = load_config(
+        "configs/example.yaml", ["model.name_or_path=a/b", "model.revision=abc123def"]
+    )
+    assert cfg.model.revision == "abc123def"
+
+
+def test_string_fields_are_not_yaml_coerced(tmp_path):
+    cfg = load_config(write(tmp_path, BASE), ["model.revision=1.0", "train.output_dir=yes"])
+    assert cfg.model.revision == "1.0" and cfg.train.output_dir == "yes"

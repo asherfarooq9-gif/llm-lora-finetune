@@ -1,6 +1,6 @@
 {"prompt": "Rewrite the sentence in a formal register: gotta bounce, talk later", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["gotta", "bounce", "lol"], "max_words": 30}}
 {"prompt": "Rewrite the sentence in a formal register: wanna split the bill?", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["wanna", "lol"], "max_words": 30}}
 {"prompt": "Rewrite the sentence in a formal register: the lift is totally broken again", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["totally", "lol"], "max_words": 30}}
-{"prompt": "Rewrite the sentence in a formal register: u coming to the thing tonite?", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["u ", "tonite", "lol"], "max_words": 30}}
+{"prompt": "Rewrite the sentence in a formal register: u coming to the thing tonite?", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["u", "tonite", "lol"], "max_words": 30}}
 {"prompt": "Rewrite the sentence in a formal register: dunno, ask the boss", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["dunno", "lol"], "max_words": 30}}
 {"prompt": "Rewrite the sentence in a formal register: that was a nightmare lol", "rules": {"single_line": true, "ends_with_punctuation": true, "forbidden_substrings": ["lol"], "max_words": 30}}

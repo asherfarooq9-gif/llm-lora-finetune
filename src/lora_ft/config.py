@@ -19,6 +19,12 @@ from .errors import ConfigError
 _FLOATING_REVISIONS = {"main", "master", "head", "latest", "default"}
 _REVISION_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 MAX_CONFIG_BYTES = 1_000_000
+# --set values for these keys stay raw strings (YAML would turn `1.0` / `yes` into non-strings).
+_STRING_KEYS = {
+    "model.name_or_path", "model.revision", "data.path", "data.processed_dir",
+    "data.system_prompt", "train.output_dir", "train.resume_from_checkpoint",
+    "eval.prompts_path", "eval.report_path",
+}  # fmt: skip
 
 
 class _Strict(BaseModel):
@@ -33,6 +39,13 @@ class ModelConfig(_Strict):
     trust_remote_code: bool = False
     load_in_4bit: bool = False
     dtype: Literal["auto", "float32", "bfloat16", "float16"] = "auto"
+
+    @field_validator("name_or_path", "revision")
+    @classmethod
+    def _not_placeholder(cls, v: str) -> str:
+        if "REPLACE_WITH" in v:
+            raise ValueError("replace the placeholder from configs/example.yaml with a real value")
+        return v
 
     @field_validator("revision")
     @classmethod
@@ -109,6 +122,9 @@ def _apply_override(raw: dict[str, Any], item: str) -> None:
         if not isinstance(child, dict):
             raise ConfigError(f"cannot override {key!r}: {part!r} is not a section")
         node = child
+    if key in _STRING_KEYS:
+        node[parts[-1]] = value
+        return
     try:
         node[parts[-1]] = yaml.safe_load(value)
     except yaml.YAMLError as exc:

@@ -83,6 +83,17 @@ def test_filter_length():
     assert (short, long_) == (1, 2)
 
 
+def test_valid_duplicate_survives_when_first_copy_is_too_long(write_jsonl):
+    rows = [
+        {"instruction": "same prompt", "response": "x" * 50},
+        {"instruction": "same prompt", "response": "fine"},
+    ] + make_rows(5)
+    cfg = DataConfig(path=str(write_jsonl(rows)), max_response_chars=20)
+    train, val, rep = prepare(cfg, seed=1)
+    assert rep.dropped_too_long == 1 and rep.dropped_duplicate_prompt == 0
+    assert "same prompt" in {e.instruction for e in train + val}
+
+
 def test_split_deterministic_disjoint_and_stable_under_reorder():
     exs = [Example(f"p{i}", "r") for i in range(40)]
     t1, v1 = split(exs, 0.25, seed=1)
