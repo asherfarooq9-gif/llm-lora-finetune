@@ -1,0 +1,28 @@
+Metadata-Version: 2.4
+Name: llm-lora-finetune
+Version: 0.1.0
+Summary: Small, reproducible LoRA/QLoRA fine-tuning pipeline for a causal LM (transformers + peft + trl).
+Author: Asher Farooq
+License: MIT
+Requires-Python: <3.14,>=3.11
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: torch<3,>=2.16
+Requires-Dist: transformers<6,>=5.27
+Requires-Dist: peft<1,>=0.22
+Requires-Dist: trl<2,>=1.20
+Requires-Dist: datasets<6,>=5.2
+Requires-Dist: accelerate<2,>=1.16
+Requires-Dist: pydantic<3,>=2.14
+Requires-Dist: pyyaml<7,>=6
+Provides-Extra: qlora
+Requires-Dist: bitsandbytes>=0.45; extra == "qlora"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: mypy; extra == "dev"
+Requires-Dist: bandit; extra == "dev"
+Requires-Dist: pip-audit; extra == "dev"
+Requires-Dist: types-PyYAML; extra == "dev"
+Dynamic: license-file
