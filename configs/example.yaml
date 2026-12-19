@@ -1,0 +1,35 @@
+# Example config. model.name_or_path and model.revision are REQUIRED and deliberately have no
+# default: this repo never guesses which weights to download. See docs/COLAB_RUN.md.
+model:
+  name_or_path: "REPLACE_WITH_A_SMALL_CAUSAL_LM_REPO_ID"
+  revision: "REPLACE_WITH_A_COMMIT_SHA_COPIED_FROM_THE_MODEL_PAGE"
+  trust_remote_code: false
+  load_in_4bit: false   # QLoRA: needs a CUDA GPU + bitsandbytes (untested here)
+  dtype: auto
+
+data:
+  path: data/sample_formalize.jsonl   # toy/demo data only
+  processed_dir: data/processed
+  val_fraction: 0.15
+  max_seq_length: 256
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.05
+  target_modules: all-linear
+
+train:
+  output_dir: outputs/run1
+  seed: 42
+  epochs: 3
+  batch_size: 4
+  grad_accum: 2
+  learning_rate: 2.0e-4
+  eval_steps: 10
+  save_steps: 10
+  resume_from_checkpoint: auto
+
+eval:
+  prompts_path: data/eval_prompts.jsonl
+  max_new_tokens: 64

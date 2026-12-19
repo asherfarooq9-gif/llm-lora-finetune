@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-lora-finetune"
+version = "0.1.0"
+description = "Small, reproducible LoRA/QLoRA fine-tuning pipeline for a causal LM (transformers + peft + trl)."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Asher Farooq" }]
+# Tested on 3.12 (full stack) and 3.11/3.13 (torch-free data/config tests only).
+# The pinned torch 2.16 / transformers 5.x stack requires Python >= 3.10, we use >= 3.11.
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "torch>=2.16,<3",
+  "transformers>=5.27,<6",
+  "peft>=0.22,<1",
+  "trl>=1.20,<2",
+  "datasets>=5.2,<6",
+  "accelerate>=1.16,<2",
+  "pydantic>=2.14,<3",
+  "pyyaml>=6,<7",
+]
+
+[project.optional-dependencies]
+qlora = ["bitsandbytes>=0.45"]  # GPU only, untested here
+dev = ["pytest", "pytest-cov", "ruff", "mypy", "bandit", "pip-audit", "types-PyYAML"]
+
+[project.scripts]
+lora-ft = "lora_ft.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+files = ["src"]
+
+[tool.coverage.run]
+source = ["src/lora_ft"]
