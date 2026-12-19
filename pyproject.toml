@@ -50,6 +50,9 @@ select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# Third-party HF libs are partly untyped; we still check our own code strictly.
+disallow_untyped_calls = false
+implicit_reexport = true
 ignore_missing_imports = true
 files = ["src"]
 

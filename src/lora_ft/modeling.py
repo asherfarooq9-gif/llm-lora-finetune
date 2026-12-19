@@ -64,7 +64,7 @@ def build_lora_config(section: LoraSection) -> LoraConfig:
     )
 
 
-def trainable_parameters(model: torch.nn.Module) -> tuple[int, int]:
+def trainable_parameters(model: Any) -> tuple[int, int]:
     """(trainable, total) parameter counts."""
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     return trainable, sum(p.numel() for p in model.parameters())
