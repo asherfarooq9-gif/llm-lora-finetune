@@ -12,3 +12,4 @@ runs/
 *.bin
 *.pt
 .env
+data/processed/
