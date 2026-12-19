@@ -1,4 +1,3 @@
-
 import pytest
 
 from conftest import make_rows
