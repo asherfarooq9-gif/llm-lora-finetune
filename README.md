@@ -115,4 +115,4 @@ pip-audit                    # "No known vulnerabilities found" when run here
 
 Run the Colab notebook and record real numbers; add a held-out set larger than 8 rows; add an LLM-free task metric specific to a real use case; try several `r` values with identical seeds; add a model-card template for the exported adapter.
 
-See also: `docs/DECISIONS.md`, `docs/INTERVIEW_NOTES.md`, `docs/COLAB_RUN.md`. MIT licensed.
+See also: `docs/DECISIONS.md`, `docs/COLAB_RUN.md`. MIT licensed.
